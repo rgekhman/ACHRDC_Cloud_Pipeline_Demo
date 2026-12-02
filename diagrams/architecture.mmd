@@ -1,0 +1,30 @@
+flowchart LR
+    subgraph Ingest["Ingest Zone (DMZ)"]
+        A[Client SFTP / API Gateway] --> B[Format Validation\nNACHA / X9.37]
+    end
+
+    B --> C{Dedup / Idempotency\nCheck}
+    C -- duplicate --> R1[(Reject + Log)]
+    C -- new --> D[Risk / Fraud Screening\nAzure AI Foundry Agent]
+
+    D -- flagged --> R2[(Hold for Review)]
+    D -- clear --> E[Batching by\nSettlement Window]
+
+    E --> F[Submission to\nACH Operator / RDC Clearing]
+    F --> G[Confirmation / Return Handling\nasync via trace number]
+    G --> H[Posting & Reconciliation\nto Core Banking]
+
+    subgraph Backbone["Event Backbone"]
+        EH[(Azure Event Hubs)]
+    end
+    A -.-> EH
+    B -.-> EH
+    C -.-> EH
+    D -.-> EH
+    E -.-> EH
+    F -.-> EH
+    G -.-> EH
+    H -.-> EH
+
+    EH -.-> OBS[Observability & Dashboard\nApp Insights + Foundry Ops Agent]
+    EH -.-> SEC[Secrets & Cert Health\nAzure Key Vault + Health-check Service]
